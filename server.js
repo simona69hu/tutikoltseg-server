@@ -31,8 +31,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 
 const DATA_DIR = path.join(__dirname, 'data');
-const PORT_HTTP = 3000;
-const PORT_WS = 3001;
+const PORT_HTTP = process.env.PORT || 3000; // Render a PORT env-változón adja meg a portot
 // Az OpenAI API kulcs SOSEM kerül a kódba — kizárólag környezeti változóból
 // olvassuk be. Beállítás a NAS-on: export OPENAI_API_KEY="sk-..." a szerver
 // indítása előtt (pl. egy .env-szerű betöltő scriptben vagy a profil fájlban).
@@ -338,7 +337,11 @@ const httpServer = http.createServer((req, res) => {
 });
 
 // ── WebSocket szerver ────────────────────────────────────
-const wss = new WebSocketServer({ port: PORT_WS });
+// FONTOS: { server: httpServer } — nem saját port, hanem az HTTP-szerver
+// HTTP Upgrade eseményére támaszkodik. Így egyetlen portot kell kiadni
+// (PORT_HTTP / 3000), és a wss:// kapcsolat is azon megy át. Render.com
+// (és bármely reverse proxy) csak egy portot tesz elérhetővé külső felé.
+const wss = new WebSocketServer({ server: httpServer });
 const rooms = new Map(); // projectId -> Set<WebSocket>
 const ksLibRooms = new Map(); // 'etlapkonyvtar' -> Set<WebSocket> (külön a projekt-szobáktól)
 const activeOrders = new Map(); // projectId -> { menu, counts, payers } — csak memóriában, nem fájlban
@@ -570,9 +573,8 @@ wss.on('connection', (ws, req) => {
 });
 
 httpServer.listen(PORT_HTTP, () => {
-  console.log(`✓ HTTP szerver: http://localhost:${PORT_HTTP}`);
-  console.log(`✓ WebSocket:    ws://localhost:${PORT_WS}`);
-  console.log(`  Adatok:       ${DATA_DIR}`);
+  console.log(`✓ HTTP + WebSocket: http://localhost:${PORT_HTTP}`);
+  console.log(`  Adatok:          ${DATA_DIR}`);
   if (OPENAI_API_KEY) {
     console.log(`✓ AI szkennelés: bekapcsolva (OPENAI_API_KEY beállítva)`);
   } else {
