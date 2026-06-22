@@ -1,0 +1,12 @@
+{
+  "name": "tutikoltseg-server",
+  "version": "1.0.0",
+  "description": "tUtiköltség valós idejű szinkronizációs szerver",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
